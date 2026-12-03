@@ -1,177 +1,488 @@
 {
   "manifest_version": 1,
-  "type": "device",
-  "name": "Demo Devices Template",
+  "type": "provider",
+  "name": "Amazon SES",
   "description": {
-    "en": "Starter template showing sensors, a switch, a dimmable light and a smart plug.",
-    "fr": "Template de démarrage : capteurs, interrupteur, lampe variable et prise connectée."
+    "en": "Unofficial: e-mails from your scenes sent through your Amazon SES account.",
+    "fr": "Non officiel : e-mails de vos scènes envoyés via votre compte Amazon SES."
   },
-  "version": "1.0.0",
-  "docker_image": "ghcr.io/gladysassistant/integration-template-js:1.0.0",
+  "version": "0.1.0",
+  "docker_image": "ghcr.io/lm1lc3n7/gladys-amazon-ses:0.1.0",
   "gladys_version": ">=5.1.0",
-  "cover_image": "https://raw.githubusercontent.com/GladysAssistant/integration-template-js/master/cover.png",
-  "categories": ["lighting", "security", "environment"],
-  "transports": ["local", "cloud"],
+  "cover_image": "https://raw.githubusercontent.com/LM1LC3N7/gladys-amazon-ses/main/cover.png",
+  "categories": ["notifications"],
+  "transports": ["cloud"],
   "config_schema": [
     {
       "key": "intro",
       "type": "section",
-      "label": { "en": "Getting started", "fr": "Pour commencer" },
+      "label": {
+        "en": "Amazon SES in Gladys",
+        "fr": "Amazon SES dans Gladys"
+      },
       "description": {
-        "en": "The demo weather station reads real data from the free Open-Meteo API: pick the coordinates to observe. No account, no API key.",
-        "fr": "La station météo de démonstration lit de vraies données via l'API gratuite Open-Meteo : choisissez les coordonnées à observer. Pas de compte, pas de clé d'API."
+        "en": "Unofficial integration, not affiliated with Amazon Web Services. It only sends e-mails, never reads any, through the “Send an e-mail with Amazon SES” scene action, and only to the recipients listed below. In AWS, verify the sender address (or its domain) in Amazon SES, in the region chosen below; while the account is in the SES sandbox, verify every recipient too. Create an IAM user whose only permission is “ses:SendEmail”, give it an access key, then click “Test”: one e-mail goes to the SES mailbox simulator, which delivers nothing. Every e-mail is billed by AWS (the test one too); the daily limit below stops a runaway scene.",
+        "fr": "Intégration non officielle, sans lien avec Amazon Web Services. Elle envoie des e-mails, n’en lit jamais, par l’action de scène « Envoyer un e-mail avec Amazon SES », et seulement aux destinataires listés ci-dessous. Dans AWS, vérifiez l’adresse de l’expéditeur (ou son domaine) dans Amazon SES, dans la région choisie ci-dessous ; tant que le compte est dans le bac à sable SES, vérifiez aussi chaque destinataire. Créez un utilisateur IAM dont la seule autorisation est « ses:SendEmail », donnez-lui une clé d’accès, puis cliquez sur « Tester » : un e-mail part vers le simulateur de boîte aux lettres de SES, qui ne distribue rien. Chaque e-mail est facturé par AWS (celui du test aussi) ; le plafond journalier ci-dessous arrête une scène qui s’emballe."
       },
       "links": [
         {
-          "url": "https://open-meteo.com/en/docs",
-          "label": { "en": "Open-Meteo documentation", "fr": "Documentation Open-Meteo" }
+          "url": "https://docs.aws.amazon.com/ses/latest/dg/creating-identities.html",
+          "label": {
+            "en": "Verify an identity in Amazon SES",
+            "fr": "Vérifier une identité dans Amazon SES"
+          }
+        },
+        {
+          "url": "https://docs.aws.amazon.com/ses/latest/dg/request-production-access.html",
+          "label": {
+            "en": "Leave the SES sandbox",
+            "fr": "Sortir du bac à sable SES"
+          }
+        },
+        {
+          "url": "https://github.com/LM1LC3N7/gladys-amazon-ses/blob/main/docs/en.md",
+          "label": {
+            "en": "Guide (English)",
+            "fr": "Guide (anglais)"
+          }
+        },
+        {
+          "url": "https://github.com/LM1LC3N7/gladys-amazon-ses/blob/main/docs/fr.md",
+          "label": {
+            "en": "Guide (French)",
+            "fr": "Guide (français)"
+          }
         }
       ]
     },
     {
-      "key": "latitude",
-      "type": "number",
-      "label": { "en": "Latitude", "fr": "Latitude" },
-      "description": {
-        "en": "Latitude used for the demo weather sensor.",
-        "fr": "Latitude utilisée par le capteur météo de démonstration."
-      },
-      "placeholder": { "en": "e.g. 48.8566", "fr": "ex. 48.8566" },
-      "required": true,
-      "default": 48.8566,
-      "min": -90,
-      "max": 90
-    },
-    {
-      "key": "longitude",
-      "type": "number",
-      "label": { "en": "Longitude", "fr": "Longitude" },
-      "description": {
-        "en": "Longitude used for the demo weather sensor.",
-        "fr": "Longitude utilisée par le capteur météo de démonstration."
-      },
-      "placeholder": { "en": "e.g. 2.3522", "fr": "ex. 2.3522" },
-      "required": true,
-      "default": 2.3522,
-      "min": -180,
-      "max": 180
-    },
-    {
-      "key": "unit",
+      "key": "region",
       "type": "select",
-      "label": { "en": "Temperature unit", "fr": "Unité de température" },
       "required": false,
-      "default": "celsius",
+      "default": "eu-west-3",
+      "label": {
+        "en": "AWS region",
+        "fr": "Région AWS"
+      },
+      "description": {
+        "en": "The region where the sender is verified in Amazon SES (identities and sandbox are per region).",
+        "fr": "La région où l’expéditeur est vérifié dans Amazon SES (identités et bac à sable sont propres à chaque région)."
+      },
       "options": [
-        { "value": "celsius", "label": { "en": "Celsius", "fr": "Celsius" } },
-        { "value": "fahrenheit", "label": { "en": "Fahrenheit", "fr": "Fahrenheit" } }
+        {
+          "value": "us-east-1",
+          "label": {
+            "en": "US East (N. Virginia) (us-east-1)",
+            "fr": "US East (N. Virginia) (us-east-1)"
+          }
+        },
+        {
+          "value": "us-east-2",
+          "label": {
+            "en": "US East (Ohio) (us-east-2)",
+            "fr": "US East (Ohio) (us-east-2)"
+          }
+        },
+        {
+          "value": "us-west-1",
+          "label": {
+            "en": "US West (N. California) (us-west-1)",
+            "fr": "US West (N. California) (us-west-1)"
+          }
+        },
+        {
+          "value": "us-west-2",
+          "label": {
+            "en": "US West (Oregon) (us-west-2)",
+            "fr": "US West (Oregon) (us-west-2)"
+          }
+        },
+        {
+          "value": "af-south-1",
+          "label": {
+            "en": "Africa (Cape Town) (af-south-1)",
+            "fr": "Africa (Cape Town) (af-south-1)"
+          }
+        },
+        {
+          "value": "ap-east-2",
+          "label": {
+            "en": "Asia Pacific (Taipei) (ap-east-2)",
+            "fr": "Asia Pacific (Taipei) (ap-east-2)"
+          }
+        },
+        {
+          "value": "ap-northeast-1",
+          "label": {
+            "en": "Asia Pacific (Tokyo) (ap-northeast-1)",
+            "fr": "Asia Pacific (Tokyo) (ap-northeast-1)"
+          }
+        },
+        {
+          "value": "ap-northeast-2",
+          "label": {
+            "en": "Asia Pacific (Seoul) (ap-northeast-2)",
+            "fr": "Asia Pacific (Seoul) (ap-northeast-2)"
+          }
+        },
+        {
+          "value": "ap-northeast-3",
+          "label": {
+            "en": "Asia Pacific (Osaka) (ap-northeast-3)",
+            "fr": "Asia Pacific (Osaka) (ap-northeast-3)"
+          }
+        },
+        {
+          "value": "ap-south-1",
+          "label": {
+            "en": "Asia Pacific (Mumbai) (ap-south-1)",
+            "fr": "Asia Pacific (Mumbai) (ap-south-1)"
+          }
+        },
+        {
+          "value": "ap-south-2",
+          "label": {
+            "en": "Asia Pacific (Hyderabad) (ap-south-2)",
+            "fr": "Asia Pacific (Hyderabad) (ap-south-2)"
+          }
+        },
+        {
+          "value": "ap-southeast-1",
+          "label": {
+            "en": "Asia Pacific (Singapore) (ap-southeast-1)",
+            "fr": "Asia Pacific (Singapore) (ap-southeast-1)"
+          }
+        },
+        {
+          "value": "ap-southeast-2",
+          "label": {
+            "en": "Asia Pacific (Sydney) (ap-southeast-2)",
+            "fr": "Asia Pacific (Sydney) (ap-southeast-2)"
+          }
+        },
+        {
+          "value": "ap-southeast-3",
+          "label": {
+            "en": "Asia Pacific (Jakarta) (ap-southeast-3)",
+            "fr": "Asia Pacific (Jakarta) (ap-southeast-3)"
+          }
+        },
+        {
+          "value": "ap-southeast-4",
+          "label": {
+            "en": "Asia Pacific (Melbourne) (ap-southeast-4)",
+            "fr": "Asia Pacific (Melbourne) (ap-southeast-4)"
+          }
+        },
+        {
+          "value": "ap-southeast-5",
+          "label": {
+            "en": "Asia Pacific (Malaysia) (ap-southeast-5)",
+            "fr": "Asia Pacific (Malaysia) (ap-southeast-5)"
+          }
+        },
+        {
+          "value": "ap-southeast-6",
+          "label": {
+            "en": "Asia Pacific (New Zealand) (ap-southeast-6)",
+            "fr": "Asia Pacific (New Zealand) (ap-southeast-6)"
+          }
+        },
+        {
+          "value": "ap-southeast-7",
+          "label": {
+            "en": "Asia Pacific (Thailand) (ap-southeast-7)",
+            "fr": "Asia Pacific (Thailand) (ap-southeast-7)"
+          }
+        },
+        {
+          "value": "ca-central-1",
+          "label": {
+            "en": "Canada (Central) (ca-central-1)",
+            "fr": "Canada (Central) (ca-central-1)"
+          }
+        },
+        {
+          "value": "ca-west-1",
+          "label": {
+            "en": "Canada West (Calgary) (ca-west-1)",
+            "fr": "Canada West (Calgary) (ca-west-1)"
+          }
+        },
+        {
+          "value": "eu-central-1",
+          "label": {
+            "en": "Europe (Frankfurt) (eu-central-1)",
+            "fr": "Europe (Frankfurt) (eu-central-1)"
+          }
+        },
+        {
+          "value": "eu-central-2",
+          "label": {
+            "en": "Europe (Zurich) (eu-central-2)",
+            "fr": "Europe (Zurich) (eu-central-2)"
+          }
+        },
+        {
+          "value": "eu-north-1",
+          "label": {
+            "en": "Europe (Stockholm) (eu-north-1)",
+            "fr": "Europe (Stockholm) (eu-north-1)"
+          }
+        },
+        {
+          "value": "eu-south-1",
+          "label": {
+            "en": "Europe (Milan) (eu-south-1)",
+            "fr": "Europe (Milan) (eu-south-1)"
+          }
+        },
+        {
+          "value": "eu-south-2",
+          "label": {
+            "en": "Europe (Spain) (eu-south-2)",
+            "fr": "Europe (Spain) (eu-south-2)"
+          }
+        },
+        {
+          "value": "eu-west-1",
+          "label": {
+            "en": "Europe (Ireland) (eu-west-1)",
+            "fr": "Europe (Ireland) (eu-west-1)"
+          }
+        },
+        {
+          "value": "eu-west-2",
+          "label": {
+            "en": "Europe (London) (eu-west-2)",
+            "fr": "Europe (London) (eu-west-2)"
+          }
+        },
+        {
+          "value": "eu-west-3",
+          "label": {
+            "en": "Europe (Paris) (eu-west-3)",
+            "fr": "Europe (Paris) (eu-west-3)"
+          }
+        },
+        {
+          "value": "il-central-1",
+          "label": {
+            "en": "Israel (Tel Aviv) (il-central-1)",
+            "fr": "Israel (Tel Aviv) (il-central-1)"
+          }
+        },
+        {
+          "value": "me-south-1",
+          "label": {
+            "en": "Middle East (Bahrain) (me-south-1)",
+            "fr": "Middle East (Bahrain) (me-south-1)"
+          }
+        },
+        {
+          "value": "mx-central-1",
+          "label": {
+            "en": "Mexico (Central) (mx-central-1)",
+            "fr": "Mexico (Central) (mx-central-1)"
+          }
+        },
+        {
+          "value": "sa-east-1",
+          "label": {
+            "en": "South America (São Paulo) (sa-east-1)",
+            "fr": "South America (São Paulo) (sa-east-1)"
+          }
+        },
+        {
+          "value": "us-gov-east-1",
+          "label": {
+            "en": "AWS GovCloud (US-East) (us-gov-east-1)",
+            "fr": "AWS GovCloud (US-East) (us-gov-east-1)"
+          }
+        },
+        {
+          "value": "us-gov-west-1",
+          "label": {
+            "en": "AWS GovCloud (US-West) (us-gov-west-1)",
+            "fr": "AWS GovCloud (US-West) (us-gov-west-1)"
+          }
+        }
       ]
     },
     {
-      "key": "poll_frequency",
-      "type": "number",
-      "label": { "en": "Refresh interval (s)", "fr": "Intervalle de rafraîchissement (s)" },
-      "description": {
-        "en": "How often sensors are polled, in seconds (one minute minimum).",
-        "fr": "Fréquence d'interrogation des capteurs, en secondes (une minute minimum)."
+      "key": "access_key_id",
+      "type": "string",
+      "required": true,
+      "label": {
+        "en": "Access key ID",
+        "fr": "Identifiant de clé d’accès"
       },
+      "description": {
+        "en": "Of an IAM user allowed “ses:SendEmail” only; starts with “AKIA”.",
+        "fr": "D’un utilisateur IAM autorisé à « ses:SendEmail » seulement ; commence par « AKIA »."
+      }
+    },
+    {
+      "key": "secret_access_key",
+      "type": "secret",
+      "required": true,
+      "label": {
+        "en": "Secret access key",
+        "fr": "Clé d’accès secrète"
+      },
+      "description": {
+        "en": "Kept by Gladys in its database, never shown again, sent only to Amazon SES, and only as a signature of each request (the key itself never travels).",
+        "fr": "Gardée par Gladys dans sa base, jamais réaffichée, envoyée seulement à Amazon SES, et seulement sous forme de signature de chaque requête (la clé elle-même ne voyage jamais)."
+      }
+    },
+    {
+      "key": "sender_email",
+      "type": "string",
+      "required": true,
+      "label": {
+        "en": "Sender address",
+        "fr": "Adresse de l’expéditeur"
+      },
+      "description": {
+        "en": "Must be verified in Amazon SES in this region (the address or its domain), otherwise SES refuses every e-mail.",
+        "fr": "Doit être vérifiée dans Amazon SES dans cette région (l’adresse ou son domaine), sinon SES refuse chaque e-mail."
+      },
+      "placeholder": {
+        "en": "home@example.com",
+        "fr": "maison@example.com"
+      }
+    },
+    {
+      "key": "sender_name",
+      "type": "string",
       "required": false,
-      "default": 300,
-      "min": 60,
-      "max": 3600
+      "default": "Gladys",
+      "label": {
+        "en": "Sender name",
+        "fr": "Nom de l’expéditeur"
+      }
+    },
+    {
+      "key": "recipients",
+      "type": "string",
+      "required": true,
+      "label": {
+        "en": "Recipients",
+        "fr": "Destinataires"
+      },
+      "description": {
+        "en": "1 to 10 addresses separated by commas. The scenes write only to these: to all of them, or to the one the action names. With several, they receive one e-mail in blind copy (no one sees the others); each counts as one e-mail. In the SES sandbox, each must be verified.",
+        "fr": "1 à 10 adresses séparées par des virgules. Les scènes n’écrivent qu’à elles : à toutes, ou à celle que l’action nomme. À plusieurs, elles reçoivent un e-mail en copie cachée (personne ne voit les autres) ; chacune compte pour un e-mail. Dans le bac à sable SES, chacune doit être vérifiée."
+      },
+      "placeholder": {
+        "en": "me@example.com, you@example.com",
+        "fr": "moi@example.com, toi@example.com"
+      }
+    },
+    {
+      "key": "default_subject",
+      "type": "string",
+      "required": false,
+      "default": "Gladys",
+      "label": {
+        "en": "Default subject",
+        "fr": "Objet par défaut"
+      },
+      "description": {
+        "en": "Used by the scene action when it gives no subject.",
+        "fr": "Utilisé par l’action de scène quand elle ne donne pas d’objet."
+      }
+    },
+    {
+      "key": "daily_limit",
+      "type": "number",
+      "required": false,
+      "default": 20,
+      "min": 1,
+      "max": 500,
+      "label": {
+        "en": "Daily limit of e-mails",
+        "fr": "Plafond journalier d’e-mails"
+      },
+      "description": {
+        "en": "At most this many e-mails in any 24 hours, one per recipient, the Test e-mail included; beyond, nothing is sent and the action fails. Kept across restarts.",
+        "fr": "Au plus ce nombre d’e-mails sur 24 heures glissantes, un par destinataire, e-mail de Tester compris ; au-delà, rien n’est envoyé et l’action échoue. Conservé aux redémarrages."
+      }
     }
   ],
   "actions": [
     {
-      "key": "test_weather",
-      "label": { "en": "Test the weather provider", "fr": "Tester le fournisseur météo" },
-      "timeout_seconds": 30
-    },
-    {
-      "key": "identify",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "fields": [
-        {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
-          "required": true
-        }
-      ]
-    }
-  ],
-  "scene_triggers": [
-    {
-      "key": "motion_detected",
-      "label": { "en": "Motion detected", "fr": "Mouvement détecté" },
-      "description": {
-        "en": "A demo motion sensor saw a person or an animal move.",
-        "fr": "Un détecteur de démonstration a vu bouger une personne ou un animal."
+      "key": "test_connection",
+      "timeout_seconds": 30,
+      "label": {
+        "en": "Test",
+        "fr": "Tester"
       },
-      "fields": [
-        {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Sensor", "fr": "Détecteur" }
-        },
-        {
-          "key": "target",
-          "type": "multi_select",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" },
-          "options": [
-            { "value": "person", "label": { "en": "Person", "fr": "Personne" } },
-            { "value": "animal", "label": { "en": "Animal", "fr": "Animal" } }
-          ]
-        }
-      ],
-      "variables": [
-        {
-          "key": "target",
-          "type": "string",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" }
-        }
-      ]
+      "description": {
+        "en": "Sends one e-mail from the sender to the SES mailbox simulator (success@simulator.amazonses.com) with the saved settings: SES checks the key, its permission and the sender, then drops the e-mail. Billed like any e-mail and counted in the daily limit.",
+        "fr": "Envoie un e-mail de l’expéditeur au simulateur de boîte aux lettres de SES (success@simulator.amazonses.com) avec les réglages enregistrés : SES vérifie la clé, son autorisation et l’expéditeur, puis jette l’e-mail. Facturé comme tout e-mail et compté dans le plafond journalier."
+      }
     }
   ],
   "scene_actions": [
     {
-      "key": "identify_device",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "description": {
-        "en": "Make a device signal itself (the demo light blinks).",
-        "fr": "Fait se signaler un appareil (la lampe de démonstration clignote)."
+      "key": "send_email",
+      "label": {
+        "en": "Send an e-mail with Amazon SES",
+        "fr": "Envoyer un e-mail avec Amazon SES"
       },
-      "timeout_seconds": 15,
+      "description": {
+        "en": "Sends one plain-text e-mail to the recipients of the configuration, within the daily limit. Never sent twice: when SES does not confirm, the action fails without sending again.",
+        "fr": "Envoie un e-mail en texte brut aux destinataires de la configuration, dans la limite du plafond journalier. Jamais envoyé deux fois : si SES ne confirme pas, l’action échoue sans renvoyer."
+      },
+      "timeout_seconds": 30,
       "fields": [
         {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
-          "required": true
+          "key": "to",
+          "type": "string",
+          "required": false,
+          "label": {
+            "en": "Recipient (empty: every recipient of the configuration)",
+            "fr": "Destinataire (vide : tous les destinataires de la configuration)"
+          },
+          "description": {
+            "en": "One of the addresses of the configuration; any other is refused.",
+            "fr": "Une des adresses de la configuration ; toute autre est refusée."
+          },
+          "placeholder": {
+            "en": "me@example.com",
+            "fr": "moi@example.com"
+          }
+        },
+        {
+          "key": "subject",
+          "type": "string",
+          "required": false,
+          "label": {
+            "en": "Subject (empty: the default subject)",
+            "fr": "Objet (vide : l’objet par défaut)"
+          }
+        },
+        {
+          "key": "text",
+          "type": "string",
+          "required": true,
+          "label": {
+            "en": "Text",
+            "fr": "Texte"
+          }
         }
       ],
       "outputs": [
         {
-          "key": "signalled",
-          "type": "boolean",
-          "label": { "en": "Device signalled", "fr": "Appareil signalé" }
+          "key": "message_id",
+          "type": "string",
+          "label": {
+            "en": "SES message id",
+            "fr": "Identifiant SES du message"
+          }
         }
       ]
-    }
-  ],
-  "widgets": [
-    {
-      "key": "demo_status",
-      "label": { "en": "Demo status", "fr": "État de la démo" },
-      "description": {
-        "en": "Live temperature and plug power, plug connection and observed location.",
-        "fr": "Température et puissance en direct, connexion de la prise, position observée."
-      },
-      "icon": "activity",
-      "action_timeout_seconds": 15
     }
   ]
 }

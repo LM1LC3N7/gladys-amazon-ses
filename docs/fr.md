@@ -1,67 +1,126 @@
-# Template de démonstration
+# Amazon SES pour Gladys
 
-Ceci est la documentation utilisateur de l'intégration. Gladys ré-héberge ce
-fichier et affiche un lien **Documentation** permanent vers lui dans l'écran
-de configuration (dans la langue de l'utilisateur, avec l'anglais en repli) —
-c'est au moment de configurer que l'utilisateur en a le plus besoin. Gardez
-les courtes indications d'accueil dans les blocs `section` du `config_schema`
-du manifest ; mettez ici le pas-à-pas détaillé (captures d'écran, dépannage…).
+Intégration non officielle, sans lien avec Amazon Web Services. Elle **envoie** des e-mails depuis vos scènes
+par votre compte Amazon SES avec l’API SES v2 (`SendEmail`, requêtes signées avec AWS Signature Version 4) ;
+elle n’en lit jamais. Cette intégration n’a jamais été testée avec un vrai compte AWS : elle a été écrite
+d’après la documentation officielle d’Amazon SES et testée contre de faux serveurs locaux. Les retours sont
+bienvenus.
 
-## Ce que vous obtenez
+## Ce qui part, et quand
 
-Six appareils de démonstration apparaissent après l'installation : une
-station météo (vraies données Open-Meteo), un interrupteur, une lampe
-variable, une prise connectée avec mesure de puissance, un détecteur de
-mouvement et une caméra.
+Un e-mail ne part que par l’un de ces deux chemins :
 
-## Configuration
+1. **L’action de scène « Envoyer un e-mail avec Amazon SES »** : un e-mail en texte brut, avec un objet
+   facultatif (sinon l’objet par défaut), aux **destinataires de la configuration** : à tous quand le champ
+   « Destinataire » est vide, ou à celui qu’il nomme. Une adresse absente de la liste est refusée et rien ne
+   part : une scène ne peut écrire à personne d’autre. Un destinataire est mis en « À » ; plusieurs sont mis
+   en copie cachée (« Cci ») seulement, personne ne voit donc l’adresse des autres. Sa sortie `message_id`
+   est le `MessageId` de SES.
+2. **Le bouton Tester** : un e-mail de votre expéditeur vers le **simulateur de boîte aux lettres** de SES
+   (`success@simulator.amazonses.com`), que SES accepte puis jette. Il vérifie la clé, son autorisation et
+   l’expéditeur. Il fonctionne dans le bac à sable SES, mais AWS le facture comme tout e-mail : il est donc
+   **compté dans le plafond journalier**. Dans le bac à sable, vos destinataires doivent aussi être vérifiés :
+   le test ne les vérifie pas, le premier vrai e-mail le fait. Si votre politique IAM limite les destinataires
+   (`ses:Recipients`), autorisez l’adresse du simulateur, sinon le test est refusé.
 
-1. Ouvrez l'onglet **Configuration** de l'intégration.
-2. Renseignez la **latitude** et la **longitude** que la station météo de
-   démonstration doit observer (Paris par défaut), et choisissez votre unité
-   de température. L'**intervalle de rafraîchissement** règle la fréquence
-   de lecture de la station météo et de la puissance de la prise : toutes
-   les 5 minutes par défaut, toutes les minutes au plus.
-3. Enregistrez : les appareils apparaissent dans l'onglet **Découverte**,
-   prêts à être ajoutés.
+Rien n’est envoyé au démarrage, à intervalle régulier, à une reconnexion ni à l’enregistrement de la
+configuration. Les messages de Gladys (action « Envoyer un message », messages système) ne sont pas relayés :
+cette intégration ne sert que les scènes.
 
-Le réglage **Préférer la connexion locale** pilote la prise de
-démonstration : elle affiche en badge le canal réellement utilisé (local ou
-cloud), avec un point orange quand elle fonctionne en mode dégradé (local
-refusé, bascule cloud).
+## Mise en place
 
-## Actions
+1. Dans la console Amazon SES, **dans la région que vous utiliserez**, vérifiez l’adresse de l’expéditeur (ou
+   son domaine) : **Configuration → Identities → Create identity**. Tant que votre compte est dans le **bac à
+   sable SES**, vérifiez aussi chaque adresse de destinataire (ou demandez l’accès production).
+2. Dans IAM, créez un utilisateur pour Gladys avec cette seule autorisation (une politique en ligne) :
 
-- **Tester le fournisseur météo** — effectue une requête en direct vers
-  Open-Meteo et affiche la température et l'humidité actuelles sous le
-  bouton.
-- **Identifier un appareil** — choisissez un de vos appareils dans la liste
-  et il se signale (la lampe de démonstration « clignote » dans les logs).
+   ```json
+   {
+     "Version": "2012-10-17",
+     "Statement": [{ "Effect": "Allow", "Action": "ses:SendEmail", "Resource": "*" }]
+   }
+   ```
 
-## Scènes
+   Vous pouvez restreindre `Resource` à l’ARN de votre identité. Puis **Security credentials → Create access
+   key** : copiez l’identifiant de clé d’accès (`AKIA…`) et la clé d’accès secrète (affichée une seule fois).
+   Les clés temporaires (`ASIA…`) sont refusées : elles demandent un jeton de session.
 
-L'intégration ajoute ses propres cartes à l'éditeur de scènes (Gladys 5.1
-ou plus récent), dans la catégorie **Intégrations** :
+3. Dans Gladys, choisissez la région, saisissez l’identifiant de clé d’accès, la clé d’accès secrète,
+   l’adresse de l’expéditeur, au besoin son nom, les destinataires (1 à 10 adresses séparées par des
+   virgules), l’objet par défaut et le plafond journalier ; enregistrez, puis cliquez sur **Tester**.
 
-- **Mouvement détecté** (déclencheur) — lance la scène quand un détecteur
-  de démonstration voit bouger quelque chose. Choisissez éventuellement le
-  détecteur et ce qui a bougé (personne, animal) ; laissés vides, toute
-  détection correspond. Les actions suivantes peuvent lire ce qui a bougé
-  avec `{{triggerEvent.data.target}}`.
-- **Identifier un appareil** (action) — fait se signaler l'appareil choisi.
-  Elle indique si l'appareil a pu se signaler, pour que les actions
-  suivantes puissent en dépendre.
+La clé d’accès secrète est gardée par Gladys dans sa base, jamais réaffichée, et envoyée seulement à Amazon
+SES, sous forme de signature de chaque requête : la clé elle-même ne voyage jamais.
 
-## Tableau de bord
+## Ce qui protège votre compte et votre facture
 
-Ajoutez le widget **État de la démo** à un tableau de bord : il affiche en
-direct la température de la station météo et la puissance de la prise du
-bureau, la connexion utilisée par la prise (en orange si dégradée) et la
-position observée. Son bouton **Identifier la lampe** fait se signaler la
-lampe de démonstration.
+- **Destinataires et expéditeur fixés** : seul l’administrateur les choisit, dans la configuration.
+- **Plafond journalier** (20 par défaut, 1 à 500) : au plus ce nombre d’e-mails sur 24 heures glissantes,
+  **un par destinataire** (un e-mail à 3 destinataires compte 3, comme SES le facture ; l’e-mail de Tester
+  compte 1). Au-delà rien n’est envoyé (un e-mail qui ne tient pas pour tous ses destinataires est refusé en
+  entier) et l’action échoue avec l’heure du prochain e-mail possible. Le compte est gardé dans `/data` aux
+  redémarrages. Un e-mail est compté avant de partir. Il n’est rendu que si rien n’est parti : SES a répondu
+  un des refus que sa documentation liste (ci-dessous), ou la connexion ne s’est jamais ouverte (connexion
+  refusée, nom inconnu, réseau injoignable). Pas de réponse, une connexion coupée, un ralentissement (429,
+  `ThrottlingException`), un 5xx, une redirection, un 4xx sans type d’erreur AWS (une page de proxy) ou avec
+  un type que SES n’y documente pas le laissent compté : il a pu partir.
+- **/data peu sûr** : tant que `/data` n’est pas encore lu, est illisible, trop lent (plus d’une seconde) ou
+  qu’une écriture échoue, le compte ne survivrait pas à un redémarrage. Seuls **2 e-mails par 24 heures
+  glissantes** partent alors (comptés en mémoire, un par destinataire) ; le suivant est refusé (« /data n’est
+  pas lu, est illisible ou ne peut pas être écrit… ») et le statut le dit. Un `/data` qui n’existe pas encore
+  (premier démarrage) est normal : le plafond journalier s’applique.
+- **Jamais envoyé deux fois** : SES accepte un e-mail par un `200` et son `MessageId` ; l’intégration ne
+  renvoie jamais un e-mail, quoi qu’il arrive. Si SES n’a pas confirmé, l’action échoue avec « l’e-mail a pu
+  être envoyé, il n’est donc pas renvoyé ».
+- **Textes bornés** : objet sur une ligne (sauts de ligne retirés), 200 caractères au plus ; texte de 10 000
+  caractères au plus ; texte brut seulement, UTF-8.
+- **Une requête à la fois**, 10 en attente ; au-delà, ou quand l’attente laisserait trop peu de temps,
+  « trop d’e-mails à la fois » et rien n’est envoyé. Deux requêtes partent à au moins **1 seconde par
+  destinataire** de la première d’écart (le débit d’envoi par défaut de SES est de 1 e-mail par seconde). Un
+  e-mail en attente pendant que la clé, la région ou l’expéditeur change, ou dont le destinataire est retiré
+  de la liste, n’est pas envoyé.
+- **Pauses** : après un ralentissement, une erreur serveur de SES (5xx), un refus d’autorisation
+  (`AccessDeniedException`, `NotAuthorized`, `OptInRequired`…), un compte en pause ou suspendu
+  (`SendingPausedException`, `AccountSuspendedException`), un quota atteint (`LimitExceededException`) ou une
+  horloge que SES trouve décalée, rien n’est envoyé pendant 60 secondes, durée doublée à chaque nouvel échec
+  jusqu’à 1 heure (un `Retry-After` est suivi jusqu’à 6 heures), Tester compris. La pause est gardée dans
+  `/data`. Enregistrer une autre clé, région ou adresse d’expéditeur lève aussitôt une pause due à un refus
+  d’autorisation, un compte en pause ou au quota (une pause de ralentissement, de 5xx ou d’horloge reste).
+- **Clé refusée** : seulement `UnrecognizedClientException`, `InvalidClientTokenId`,
+  `InvalidSignatureException` ou `SignatureDoesNotMatch` (HTTP 403) avec un type d’erreur AWS. Plus rien
+  n’est alors envoyé avec cette clé tant que l’identifiant, le secret ou la région ne change pas ou que le
+  bouton Tester ne réussit pas (le bouton Tester essaie aussi une clé refusée, hors pause). Seules deux
+  empreintes de 8 bits d’un HMAC salé sont gardées dans `/data`, jamais la clé ; une nouvelle clé saisie
+  pendant que l’intégration tourne est essayée même si ses empreintes coïncident (une clé saisie pendant
+  qu’elle était arrêtée est bloquée par une telle coïncidence, 1 chance sur 65 536 : le bouton Tester la lève
+  alors). Une signature refusée à cause de l’heure (« Signature expired », `RequestExpired`) n’est pas un
+  refus de la clé : après la pause, les requêtes suivantes sont datées avec l’horloge de SES (lue dans ses
+  réponses).
+- **Adresse non vérifiée** (`MessageRejected`, `MailFromDomainNotVerifiedException`) : rien n’est parti et
+  rien n’est facturé ; l’action échoue et le statut dit de vérifier l’expéditeur ou, dans le bac à sable, les
+  destinataires. Pas de pause.
 
-## Dépannage
+## Statut
 
-L'intégration journalise tout ce qu'elle fait : consultez les logs de
-l'intégration depuis l'interface Gladys (ou `docker logs` sur l'hôte) avec
-`LOG_LEVEL=debug` pour le détail complet.
+| Statut                                                              | Sens                                                                                                |
+| ------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| Prêt                                                                | Réglages remplis ; la clé est vérifiée au premier e-mail ou par le bouton Tester.                   |
+| Amazon SES a accepté le dernier e-mail                              | Avec le compte des dernières 24 heures et le plafond.                                               |
+| Amazon SES a accepté la clé, l’expéditeur et un e-mail de test      | Le dernier test a réussi (le simulateur ne distribue rien).                                         |
+| Clé refusée / envoi refusé / non vérifiée / pause / plafond atteint | Rien n’est envoyé ; le texte dit jusqu’à quand ou quoi changer.                                     |
+| Compteur journalier non enregistré                                  | `/data` non lu, en lecture seule ou lent : seuls 2 e-mails par 24 heures partent tant qu’il échoue. |
+
+## Vie privée
+
+Les journaux montrent les adresses masquées (`j***@e***.com`) ; l’identifiant de clé, le secret, les objets
+et les textes ne sont jamais journalisés, mis dans le statut ni écrits dans `/data`, pas plus que les textes
+des réponses d’erreur de SES (ils peuvent citer une adresse). `/data/amazon-ses.json` contient les heures des
+e-mails des dernières 24 heures, la pause et les empreintes d’une clé refusée.
+
+## Limites
+
+- Texte brut seulement ; ni pièce jointe, ni modèle, ni HTML, ni jeu de configuration.
+- Les e-mails ne sont pas reçus ; rebonds et plaintes ne sont pas lus.
+- Les quotas SES de votre compte (quota sur 24 heures, débit d’envoi) s’ajoutent au plafond journalier ;
+  chaque e-mail est facturé par AWS.
+- Clés à long terme d’utilisateur IAM seulement (ni identifiants temporaires, ni rôle d’instance).
