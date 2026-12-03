@@ -644,6 +644,7 @@ export class SesApp {
       for (let wait = this.nextAt - this.now(); wait > 0; wait = this.nextAt - this.now()) {
         if (deadline - this.now() - wait < MIN_REQUEST_MS) throw new SendError('busy');
         await this.sleep(wait);
+        if (this.stopped) throw new SendError('stopped');
       }
       // Things may have changed while waiting: the configuration, a refusal, a pause, the limit.
       const cfg = this.recheck(startCfg, { to, test, count });

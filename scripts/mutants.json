@@ -472,5 +472,11 @@
     "file": "src/ses.js",
     "from": "if (!REGIONS.includes(region)) throw new SesError",
     "to": "if (false) throw new SesError"
+  },
+  {
+    "name": "stop does not cut the spacing wait",
+    "file": "src/app.js",
+    "from": "        if (this.stopped) throw new SendError('stopped');\n      }\n      // Things may",
+    "to": "      }\n      // Things may"
   }
 ]

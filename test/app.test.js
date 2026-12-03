@@ -971,6 +971,27 @@ test('the sending rate: a timer that fires early never shortens the spacing', as
   );
 });
 
+test('stop during the spacing wait: no timer left, the waiting scene refused', async () => {
+  const clock = testClock({ start: START });
+  const { gladys, ses, app } = await makeApp({
+    clock,
+    spacingMs: SECOND,
+    config: { ...CONFIG, daily_limit: 50 },
+  });
+  await clock.advance(SECOND);
+  const first = sceneSend(gladys, { to: '' }); // 2 recipients: the next waits 2 s
+  const second = sceneSend(gladys);
+  await settle();
+  await tick(clock, 500);
+  assert.equal(ses.calls.length, 1);
+  await app.stop();
+  assert.equal(clock.pending, 0, 'no timer after stop()');
+  const results = await Promise.all([first, second]);
+  assert.equal(results[1].success, false);
+  assert.match(results[1].error, /integration is stopping/);
+  assert.equal(ses.calls.length, 1);
+});
+
 test('the pause step doubles up to 1 hour, never beyond, also in /data', async () => {
   const store = createMemoryStore();
   const { gladys, ses, clock, app } = await makeApp({ store });
