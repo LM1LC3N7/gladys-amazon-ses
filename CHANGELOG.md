@@ -10,6 +10,8 @@ the notes of the version's GitHub Release.
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-03
+
 ### Added
 
 - The “Send an e-mail with Amazon SES” scene action: a plain-text e-mail to the
@@ -25,3 +27,6 @@ the notes of the version's GitHub Release.
   a clock off; a key refused by SES never sent again by itself.
 - Addresses with a non-ASCII local part refused (SES has no SMTPUTF8).
 - Every SES region; requests signed with SigV4 (no AWS SDK).
+
+[Unreleased]: https://github.com/LM1LC3N7/gladys-amazon-ses/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/LM1LC3N7/gladys-amazon-ses/releases/tag/v0.1.1
