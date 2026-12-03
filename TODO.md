@@ -39,6 +39,10 @@
 
 ## Decisions
 
+- **Mutant "Test not counted in the limit" retired** (was #43 of
+  `scripts/mutants.json`; later indexes moved up by one): it only changed the
+  first gate in `deliver`, which `recheck` repeats before the send, so no test
+  can tell it from the original (an equivalent mutant). Both gates stay.
 - **0.1.0 set by hand** in package.json, package-lock.json and the manifest
   (`docker_image` `ghcr.io/lm1lc3n7/gladys-amazon-ses:0.1.0`); the Release
   workflow takes over afterwards. The tests never pin the version; the

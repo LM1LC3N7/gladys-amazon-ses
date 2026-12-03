@@ -36,7 +36,7 @@ const SECRET = /^[A-Za-z0-9/+=]{16,128}$/;
 // domain of letters, digits and hyphens with at least one dot (no IP literal).
 const EMAIL =
   // eslint-disable-next-line no-control-regex -- control characters are what it refuses
-  /^[^\s@<>()",;:\\[\]\u0000-\u001f\u007f]{1,64}@(?=.{1,253}$)[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)+$/;
+  /^[^\s@<>()",;:\\[\]\u0000-\u001f\u007f-\uffff]{1,64}@(?=.{1,253}$)[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)+$/;
 
 const text = (value) => (typeof value === 'string' ? value.trim() : '');
 
@@ -121,8 +121,10 @@ export function readConfig(raw = {}) {
     return { ok: false, reason: 'secret_invalid' };
   }
 
-  const rawRegion = config.region === undefined || config.region === null ? '' : config.region;
-  const region = text(rawRegion) || DEFAULTS.region;
+  // Absent means the default region; anything but a string is refused.
+  const absent = config.region === undefined || config.region === null;
+  if (!absent && typeof config.region !== 'string') return { ok: false, reason: 'region_invalid' };
+  const region = text(config.region) || DEFAULTS.region;
   if (!REGIONS.includes(region)) return { ok: false, reason: 'region_invalid' };
 
   if (!text(config.sender_email)) return { ok: false, reason: 'sender_missing' };

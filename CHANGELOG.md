@@ -23,4 +23,5 @@ the notes of the version's GitHub Release.
   e-mail sent twice; one request at a time, 1 s per recipient between two; a
   pause after a throttling, a 5xx, a denial, a paused account, the SES quota or
   a clock off; a key refused by SES never sent again by itself.
+- Addresses with a non-ASCII local part refused (SES has no SMTPUTF8).
 - Every SES region; requests signed with SigV4 (no AWS SDK).

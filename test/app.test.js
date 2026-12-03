@@ -722,6 +722,18 @@ test('the configuration: key format, region, recipients, strict limit, addresses
   assert.equal(readConfig({ ...CONFIG, region: '__proto__' }).reason, 'region_invalid');
   assert.equal(readConfig({ ...CONFIG, region: 'eu-west-1' }).region, 'eu-west-1');
   assert.equal(readConfig({ ...CONFIG, region: '' }).region, 'eu-west-3');
+  assert.equal(readConfig({ ...CONFIG, region: undefined }).region, 'eu-west-3');
+  for (const bad of [5, true, {}, ['eu-west-1']]) {
+    assert.equal(readConfig({ ...CONFIG, region: bad }).reason, 'region_invalid', `${bad}`);
+  }
+  assert.equal(
+    readConfig({ ...CONFIG, sender_email: 'h\u00e9@example.com' }).reason,
+    'sender_invalid',
+  );
+  assert.equal(
+    readConfig({ ...CONFIG, recipients: `${TO}, \u00e9a@example.com` }).reason,
+    'recipients_invalid',
+  );
   assert.equal(readConfig({ ...CONFIG, sender_email: '' }).reason, 'sender_missing');
   assert.equal(readConfig({ ...CONFIG, sender_email: 'me@localhost' }).reason, 'sender_invalid');
   assert.equal(readConfig({ ...CONFIG, recipients: ' ' }).reason, 'recipients_missing');
@@ -925,6 +937,38 @@ test('the sending rate: one second per recipient between two requests, within th
   assert.match(late.error, /Too many e-mails at once/);
   assert.equal(ses.calls.length, 3);
   assert.equal(app.sends.length, 4);
+});
+
+test('the sending rate: a timer that fires early never shortens the spacing', async () => {
+  const clock = testClock({ start: START });
+  const real = clock.timers.setTimeout;
+  let early = 0;
+  // The spacing sleep of 2 s fires after 1 s: only the guard sleeps again.
+  clock.timers.setTimeout = (fn, ms, ...args) => {
+    if (early === 0 && ms >= 1_500 && ms <= 2_100) {
+      early += 1;
+      return real(fn, ms / 2, ...args);
+    }
+    return real(fn, ms, ...args);
+  };
+  const { gladys, ses } = await makeApp({
+    clock,
+    spacingMs: SECOND,
+    config: { ...CONFIG, daily_limit: 50 },
+  });
+  await clock.advance(SECOND);
+  const first = sceneSend(gladys, { to: '' }); // 2 recipients: the next waits 2 s
+  const second = sceneSend(gladys);
+  await settle();
+  await tick(clock, 1_500);
+  assert.equal(early, 1);
+  assert.equal(ses.calls.length, 1, 'not before 2 s, even when the timer fires at 1 s');
+  await tick(clock, 600);
+  assert.equal(ses.calls.length, 2);
+  assert.deepEqual(
+    (await Promise.all([first, second])).map((r) => r.success),
+    [true, true],
+  );
 });
 
 test('the pause step doubles up to 1 hour, never beyond, also in /data', async () => {

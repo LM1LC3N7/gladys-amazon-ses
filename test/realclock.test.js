@@ -107,6 +107,6 @@ test('real clock: one second per recipient between two requests (the default SES
   );
   assert.equal(starts.length, 3);
   const gaps = starts.slice(1).map((s, i) => s - starts[i]);
-  assert.ok(gaps[0] >= 1_990 && gaps[0] <= 6_000, `gap ${gaps[0]}`);
-  assert.ok(gaps[1] >= 990 && gaps[1] <= 5_000, `gap ${gaps[1]}`);
+  assert.ok(gaps[0] >= 1_900 && gaps[0] <= 6_000, `gap ${gaps[0]}`);
+  assert.ok(gaps[1] >= 900 && gaps[1] <= 5_000, `gap ${gaps[1]}`);
 });

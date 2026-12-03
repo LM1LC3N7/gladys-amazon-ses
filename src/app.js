@@ -639,8 +639,9 @@ export class SesApp {
     try {
       if (this.stopped) throw new SendError('stopped');
       // The sending rate: one second per recipient of the previous request.
-      const wait = this.nextAt - this.now();
-      if (wait > 0) {
+      // Asleep again while the time is not reached: a timer firing early never
+      // shortens the spacing.
+      for (let wait = this.nextAt - this.now(); wait > 0; wait = this.nextAt - this.now()) {
         if (deadline - this.now() - wait < MIN_REQUEST_MS) throw new SendError('busy');
         await this.sleep(wait);
       }

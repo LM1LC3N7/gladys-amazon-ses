@@ -29,7 +29,7 @@
 // an address).
 // -----------------------------------------------------------------------------
 
-import { MAX_RESPONSE_BYTES, SEND_PATH, SERVICE, hostOf } from './constants.js';
+import { MAX_RESPONSE_BYTES, REGIONS, SEND_PATH, SERVICE, hostOf } from './constants.js';
 import { sign } from './sigv4.js';
 
 /** Connection errors that prove nothing reached SES. */
@@ -232,6 +232,8 @@ export function createSes({
      * @param {{ keyId: string, secretKey: string, region: string, body: object, signal: AbortSignal }} request
      */
     async send({ keyId, secretKey, region, body, signal }) {
+      // Defence in depth: the host is never typed, whatever the caller passes.
+      if (!REGIONS.includes(region)) throw new SesError('unexpected', { sent: false });
       const target = urlOf(region);
       if (!target) throw new SesError('unexpected', { sent: false });
       const payload = JSON.stringify(body);

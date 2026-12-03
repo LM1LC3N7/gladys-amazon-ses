@@ -369,6 +369,25 @@ test('no answer: a timeout, it may have left; a refused connection: nothing left
   assert.equal(none.sent, false);
 });
 
+test('a region outside the fixed list is refused before anything is signed or sent', async () => {
+  let hits = 0;
+  const client = createSes({
+    userAgent: 'x',
+    urlOf: () => {
+      hits += 1;
+      return 'http://127.0.0.1:9/';
+    },
+  });
+  for (const region of ['mars', '', undefined, 'eu-west-3.evil.example', '__proto__']) {
+    const refused = await client
+      .send({ keyId: KEY_ID, secretKey: SECRET, region, body: BODY })
+      .catch((e) => e);
+    assert.equal(refused.kind, 'unexpected', `${region}`);
+    assert.equal(refused.sent, false);
+  }
+  assert.equal(hits, 0);
+});
+
 test('a 429 or 5xx whose body is too large or cut is still a 429 or 5xx', async (t) => {
   const big429 = await send(t, reply(429, 'z'.repeat(70_000), { 'Retry-After': '90' }));
   assert.equal(big429.error.kind, 'throttled');

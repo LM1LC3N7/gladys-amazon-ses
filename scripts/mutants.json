@@ -258,12 +258,6 @@
     "to": "    this.gate(cfg, { allowRefused: test, count: 0 });\n    return cfg;"
   },
   {
-    "name": "Test not counted in the limit",
-    "file": "src/app.js",
-    "from": "this.gate(startCfg, { allowRefused: test, count });",
-    "to": "this.gate(startCfg, { allowRefused: test, count: test ? 0 : count });"
-  },
-  {
     "name": "Test refused on a refused key",
     "file": "src/app.js",
     "from": "this.gate(startCfg, { allowRefused: test, count });",
@@ -454,5 +448,29 @@
     "file": "src/app.js",
     "from": "  const encoded = words.map((w) => `=?UTF-8?B?${Buffer.from(w, 'utf8').toString('base64')}?=`);",
     "to": "  const encoded = [`\"${name}\"`];"
+  },
+  {
+    "name": "spacing shortened by an early timer",
+    "file": "src/app.js",
+    "from": "wait > 0; wait = this.nextAt - this.now()) {",
+    "to": "wait > 0; wait = 0) {"
+  },
+  {
+    "name": "non-ASCII local part accepted",
+    "file": "src/config.js",
+    "from": "\\u007f-\\uffff]{1,64}@",
+    "to": "\\u007f]{1,64}@"
+  },
+  {
+    "name": "region not a string taken as the default",
+    "file": "src/config.js",
+    "from": "if (!absent && typeof config.region !== 'string') return",
+    "to": "if (false) return"
+  },
+  {
+    "name": "client does not recheck the region",
+    "file": "src/ses.js",
+    "from": "if (!REGIONS.includes(region)) throw new SesError",
+    "to": "if (false) throw new SesError"
   }
 ]
