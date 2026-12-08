@@ -10,6 +10,8 @@ the notes of the version's GitHub Release.
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-12-08
+
 ### Changed
 
 - Trademark notice for Amazon SES and AWS (no logo on the cover)
@@ -32,5 +34,6 @@ the notes of the version's GitHub Release.
 - Addresses with a non-ASCII local part refused (SES has no SMTPUTF8).
 - Every SES region; requests signed with SigV4 (no AWS SDK).
 
-[Unreleased]: https://github.com/LM1LC3N7/gladys-amazon-ses/compare/v0.1.1...HEAD
+[Unreleased]: https://github.com/LM1LC3N7/gladys-amazon-ses/compare/v0.1.2...HEAD
+[0.1.2]: https://github.com/LM1LC3N7/gladys-amazon-ses/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/LM1LC3N7/gladys-amazon-ses/releases/tag/v0.1.1
