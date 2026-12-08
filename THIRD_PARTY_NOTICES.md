@@ -8,9 +8,7 @@ No code of it is copied into this repository.
 
 ## Amazon SES
 
-"Amazon Web Services", "AWS" and "Amazon SES" are trademarks of Amazon.com,
-Inc. or its affiliates, used only to name the service this integration talks
-to. The integration calls the public Amazon SES API v2 (`SendEmail`) with
+The integration calls the public Amazon SES API v2 (`SendEmail`) with
 plain `fetch`, and signs its requests with AWS Signature Version 4 written
 from the official documentation
 (https://docs.aws.amazon.com/ses/latest/APIReference-V2/API_SendEmail.html,
@@ -19,3 +17,5 @@ https://docs.aws.amazon.com/IAM/latest/UserGuide/create-signed-request.html,
 read on 2026-12-03): no AWS SDK and no code of theirs is used or copied. The
 `get-vanilla` case of the AWS Signature Version 4 test suite (its published
 example values) is used as a test vector.
+
+Amazon SES and AWS and its logo are trademarks of Amazon.com, Inc. or its affiliates. This integration is unofficial and is not affiliated with, endorsed or sponsored by Amazon.com, Inc. or its affiliates.

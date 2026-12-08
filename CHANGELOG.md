@@ -10,6 +10,10 @@ the notes of the version's GitHub Release.
 
 ## [Unreleased]
 
+### Changed
+
+- Trademark notice for Amazon SES and AWS (no logo on the cover)
+
 ## [0.1.1] - 2026-12-03
 
 ### Added

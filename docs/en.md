@@ -116,3 +116,5 @@ refused key.
 - The SES quotas of your account (24-hour quota, sending rate) apply on top of the daily limit; every e-mail
   is billed by AWS.
 - Long-term IAM user keys only (no temporary credentials, no instance role).
+
+Amazon SES and AWS and its logo are trademarks of Amazon.com, Inc. or its affiliates. This integration is unofficial and is not affiliated with, endorsed or sponsored by Amazon.com, Inc. or its affiliates.

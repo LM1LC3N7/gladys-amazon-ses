@@ -39,6 +39,7 @@
 
 ## Decisions
 
+- 2026-12-08 — Logo: forbidden; https://aws.amazon.com/trademark-guidelines/ allows plain-text fair use only and licenses the AWS logos to customers, partners and licensees (written permission otherwise); trademark notice kept
 - **Mutant "Test not counted in the limit" retired** (was #43 of
   `scripts/mutants.json`; later indexes moved up by one): it only changed the
   first gate in `deliver`, which `recheck` repeats before the send, so no test

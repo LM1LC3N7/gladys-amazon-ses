@@ -41,3 +41,5 @@ Open points and decisions: [TODO.md](TODO.md).
 
 Apache-2.0 ([LICENSE](LICENSE)). No third-party code besides the Gladys SDK:
 see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+Amazon SES and AWS and its logo are trademarks of Amazon.com, Inc. or its affiliates. This integration is unofficial and is not affiliated with, endorsed or sponsored by Amazon.com, Inc. or its affiliates.

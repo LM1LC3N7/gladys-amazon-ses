@@ -124,3 +124,5 @@ e-mails des dernières 24 heures, la pause et les empreintes d’une clé refus�
 - Les quotas SES de votre compte (quota sur 24 heures, débit d’envoi) s’ajoutent au plafond journalier ;
   chaque e-mail est facturé par AWS.
 - Clés à long terme d’utilisateur IAM seulement (ni identifiants temporaires, ni rôle d’instance).
+
+Amazon SES and AWS et son logo sont des marques de Amazon.com, Inc. or its affiliates. Cette intégration est non officielle, sans lien avec Amazon.com, Inc. or its affiliates ni approuvée par Amazon.com, Inc. or its affiliates.
